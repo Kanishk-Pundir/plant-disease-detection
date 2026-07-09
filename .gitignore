@@ -17,6 +17,8 @@ farmer_chat-master/backend/__pycache__/
 farmer_chat-master/backend/*.pyc
 farmer_chat-master/backend/chatbot_env/
 
+master_env
+
 dataset/raw/
 *.jpg
 *.png

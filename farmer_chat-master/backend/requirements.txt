@@ -1,6 +1,7 @@
 flask
 python-dotenv
 openai
+anthropic
 deep-translator
 textblob
 flask-cors
