@@ -1,10 +1,10 @@
 import axios from "axios";
 
-console.log("Backend URL:", import.meta.env.VITE_BACKEND_URL);
-//temporary line delete after debug
+const backendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:5004";
+console.log("Backend URL:", backendUrl);
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_BACKEND_URL,
+  baseURL: backendUrl,
 });
 
 
@@ -23,5 +23,11 @@ export const priceAdvisory = (crops, lang) =>
     params: { crops, lang },
   });
 
+export const cropRecommendations = (params) =>
+  api.get("/api/crop-recommendations", {
+    params,
+  });
+
 export const sendSMS = (phone, message) =>
   api.post("/send-sms", { phone, message });
+

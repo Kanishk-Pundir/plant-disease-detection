@@ -1,40 +1,33 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { translations } from "../utils/translations";
 
 export default function Home() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  
+  // Read 'lang' parameter from URL, default to 'en'
+  const langParam = searchParams.get("lang") || "en";
+  const lang = translations[langParam] ? langParam : "en";
+  const t = translations[lang];
+
+  const handleStart = () => {
+    navigate(`/advisory?lang=${lang}`);
+  };
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>Expert Recommendations</h1>
-      <p style={styles.text}>
-        Get reliable farming advice based on weather, season, and market prices.
-      </p>
-      <button style={styles.button} onClick={() => navigate("/advisory")}>
-        Start
-      </button>
+    <div className="app-container home-container">
+      <div className="premium-card" style={{ textAlign: "center", maxWidth: "600px" }}>
+        <div className="home-logo-box">🌾</div>
+        <h1 className="main-title" style={{ fontSize: "2.75rem", marginBottom: "20px" }}>
+          {t.title}
+        </h1>
+        <p className="main-subtitle" style={{ marginBottom: "36px" }}>
+          {t.subtitle}
+        </p>
+        <button className="btn-primary" onClick={handleStart}>
+          {t.startBtn} →
+        </button>
+      </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    padding: "40px",
-    textAlign: "center",
-    backgroundColor: "#f4f1ea",
-    minHeight: "100vh",
-  },
-  title: {
-    color: "#2e5e2e",
-  },
-  text: {
-    marginBottom: "20px",
-  },
-  button: {
-    padding: "14px 30px",
-    fontSize: "18px",
-    backgroundColor: "#2e5e2e",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-  },
-};

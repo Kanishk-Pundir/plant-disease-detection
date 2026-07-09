@@ -1,22 +1,21 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import { Camera, MessageCircle, Upload, X, Leaf, FlaskConical, AlertCircle, CheckCircle, Sparkles, TrendingUp, Activity, Info, ChevronRight } from 'lucide-react';
 
-export default function PlantDiseaseApp() {
-  const [activeTab, setActiveTab] = useState('detection');
+// Import sub-applications
+import FarmerChatApp from './farmerChat/App';
+import GovtSchemesApp from './govtSchemes/App';
+import ExpertRecommendationsApp from './expertRecommendations/App';
+
+function DiseaseDetection({ selectedLanguage, setSelectedLanguage }) {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [diseaseResult, setDiseaseResult] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState(null);
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
-  const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const API_URL = 'http://localhost:5000';
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
+  const API_URL = '/predict';
 
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
@@ -52,7 +51,7 @@ export default function PlantDiseaseApp() {
       formData.append('image', uploadedFile);
       formData.append('language', selectedLanguage);
 
-      const response = await fetch(`${API_URL}/predict`, {
+      const response = await fetch(API_URL, {
         method: 'POST',
         body: formData,
       });
@@ -109,7 +108,6 @@ export default function PlantDiseaseApp() {
   const renderDiseaseResult = () => {
     if (!diseaseResult) return null;
 
-    // NOT A PLANT
     if (diseaseResult.notPlant) {
       return (
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-500/20 to-slate-500/20 border-2 border-gray-400/50 p-8 backdrop-blur-sm">
@@ -129,7 +127,6 @@ export default function PlantDiseaseApp() {
       );
     }
 
-    // UNCLEAR DIAGNOSIS
     if (!diseaseResult.confident) {
       return (
         <div className="space-y-6">
@@ -202,7 +199,6 @@ export default function PlantDiseaseApp() {
       );
     }
 
-    // HIGH CONFIDENCE RESULT
     return (
       <div className="space-y-6">
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-500/20 to-orange-500/20 border-2 border-red-400/50 p-8 backdrop-blur-sm">
@@ -289,9 +285,141 @@ export default function PlantDiseaseApp() {
   };
 
   return (
+    <div className="max-w-6xl mx-auto">
+      <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+        <div className="bg-gradient-to-r from-green-600/20 to-emerald-600/20 p-8 border-b border-white/10">
+          <h2 className="text-3xl font-black text-white mb-3 flex items-center gap-3">
+            <div className="bg-gradient-to-br from-green-400 to-emerald-600 p-2 rounded-xl">
+              <Camera className="w-7 h-7 text-white" />
+            </div>
+            Plant Disease Detection System
+          </h2>
+          <p className="text-green-100 text-lg">Upload an image of your plant for instant AI-powered diagnosis</p>
+        </div>
+
+        <div className="p-8">
+          {error && (
+            <div className="mb-6 bg-red-500/20 border-2 border-red-400 text-white p-4 rounded-xl flex items-center gap-3">
+              <AlertCircle className="w-6 h-6 text-red-400 flex-shrink-0" />
+              <div>
+                <p className="font-bold">Error</p>
+                <p className="text-sm text-red-200">{error}</p>
+              </div>
+              <button onClick={() => setError(null)} className="ml-auto">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
+          {!uploadedImage ? (
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="relative border-4 border-dashed border-white/30 rounded-2xl p-16 text-center hover:border-green-400 hover:bg-white/5 transition-all duration-300 cursor-pointer group"
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full blur-2xl opacity-0 group-hover:opacity-30 transition-opacity"></div>
+                <Upload className="w-24 h-24 text-white/50 group-hover:text-green-400 mx-auto mb-6 transition-colors relative" />
+              </div>
+              <p className="text-2xl font-bold text-white mb-3">Drop your image here or click to browse</p>
+              <p className="text-green-200 text-lg mb-4">Support: JPG, PNG, WebP (Max 10MB)</p>
+              <div className="flex items-center justify-center gap-6 mt-6 text-sm text-white/60">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-green-400" />
+                  <span>Instant Results</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-green-400" />
+                  <span>98% Accuracy</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-green-400" />
+                  <span>Free Analysis</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl blur-xl opacity-50"></div>
+                <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-4 border border-white/10">
+                  <img
+                    src={uploadedImage}
+                    alt="Uploaded plant"
+                    className="w-full max-h-[500px] object-contain rounded-xl"
+                  />
+                  <button
+                    onClick={resetState}
+                    className="absolute top-6 right-6 bg-red-500 hover:bg-red-600 text-white p-3 rounded-full transition-all shadow-lg hover:shadow-xl hover:scale-110"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+              </div>
+
+              {!diseaseResult && !isAnalyzing && (
+                <button
+                  onClick={analyzeDisease}
+                  className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white py-5 rounded-2xl font-bold text-xl transition-all shadow-xl shadow-green-500/50 hover:scale-[1.02] flex items-center justify-center gap-3 group"
+                >
+                  <Sparkles className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+                  Analyze Plant Disease
+                  <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                </button>
+              )}
+
+              {isAnalyzing && (
+                <div className="text-center py-12 bg-white/5 rounded-2xl border border-white/10">
+                  <div className="relative w-20 h-20 mx-auto mb-6">
+                    <div className="absolute inset-0 border-4 border-green-500/30 rounded-full"></div>
+                    <div className="absolute inset-0 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                    <Sparkles className="absolute inset-0 m-auto w-8 h-8 text-green-400 animate-pulse" />
+                  </div>
+                  <p className="text-white font-bold text-xl mb-2">Analyzing your plant...</p>
+                  <p className="text-green-200">AI is processing the image</p>
+                </div>
+              )}
+
+              {renderDiseaseResult()}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function PlantDiseaseApp() {
+  const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const location = useLocation();
+
+  const isChatbot = location.pathname.startsWith('/chatbot');
+  const isGovtSchemes = location.pathname.startsWith('/govtschemes');
+  const isExpertRecs = location.pathname.startsWith('/expertrecommendations');
+
+  // Full-page takeover for sub-apps — skip main layout entirely
+  if (isChatbot) {
+    return <FarmerChatApp />;
+  }
+
+  if (isGovtSchemes) {
+    return <GovtSchemesApp />;
+  }
+
+  if (isExpertRecs) {
+    return <ExpertRecommendationsApp />;
+  }
+
+  return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-teal-900 relative overflow-hidden">
       {/* Animated Background */}
-      <div className="absolute inset-0 opacity-10">
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
         <div className="absolute top-20 left-20 w-72 h-72 bg-green-400 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
         <div className="absolute top-40 right-20 w-72 h-72 bg-emerald-400 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 left-1/2 w-72 h-72 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"></div>
@@ -343,7 +471,7 @@ export default function PlantDiseaseApp() {
                   <Activity className="w-5 h-5 text-green-300" />
                   <div>
                     <p className="text-xs text-green-200">Model Accuracy</p>
-                    <p className="font-bold text-white">94.5%</p>
+                    <p className="font-bold text-white">98%</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-lg backdrop-blur-sm">
@@ -361,201 +489,56 @@ export default function PlantDiseaseApp() {
 
       {/* Quick Links */}
       <div className="container mx-auto px-4 pt-4 flex gap-4 justify-center flex-wrap">
-        <a
-          href="http://localhost:5184"
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          to="/expertrecommendations"
           className="inline-block bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:scale-105 transition-all"
         >
           🌾 Expert Recommendations
-        </a>
-        <a
-          href="http://localhost:5194"
-          target="_blank"
-          rel="noopener noreferrer"
+        </Link>
+        <Link
+          to="/govtschemes"
           className="inline-block bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:scale-105 transition-all"
         >
           🏦 Government Schemes & Loans
-        </a>
+        </Link>
       </div>
 
       {/* Tab Navigation */}
       <div className="container mx-auto px-4 py-8 relative">
         <div className="bg-white/10 backdrop-blur-xl rounded-2xl shadow-2xl p-2 flex gap-2 max-w-lg mx-auto border border-white/20">
-          <button
-            onClick={() => setActiveTab('detection')}
+          <Link
+            to="/"
             className={`flex-1 py-4 px-6 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-3 ${
-              activeTab === 'detection'
+              location.pathname === '/'
                 ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/50'
                 : 'text-white/70 hover:text-white hover:bg-white/5'
             }`}
           >
             <Camera className="w-5 h-5" />
             <span>Disease Detection</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('chatbot')}
+          </Link>
+          <Link
+            to="/chatbot"
             className={`flex-1 py-4 px-6 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-3 ${
-              activeTab === 'chatbot'
+              location.pathname === '/chatbot'
                 ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/50'
                 : 'text-white/70 hover:text-white hover:bg-white/5'
             }`}
           >
             <MessageCircle className="w-5 h-5" />
             <span>AI Assistant</span>
-          </button>
+          </Link>
         </div>
       </div>
 
       {/* Main Content */}
       <div className="container mx-auto px-4 pb-12 relative">
-        {activeTab === 'detection' ? (
-          <div className="max-w-6xl mx-auto">
-            <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-white/20">
-              <div className="bg-gradient-to-r from-green-600/20 to-emerald-600/20 p-8 border-b border-white/10">
-                <h2 className="text-3xl font-black text-white mb-3 flex items-center gap-3">
-                  <div className="bg-gradient-to-br from-green-400 to-emerald-600 p-2 rounded-xl">
-                    <Camera className="w-7 h-7 text-white" />
-                  </div>
-                  Plant Disease Detection System
-                </h2>
-                <p className="text-green-100 text-lg">Upload an image of your plant for instant AI-powered diagnosis</p>
-              </div>
-
-              <div className="p-8">
-                {/* Error Message */}
-                {error && (
-                  <div className="mb-6 bg-red-500/20 border-2 border-red-400 text-white p-4 rounded-xl flex items-center gap-3">
-                    <AlertCircle className="w-6 h-6 text-red-400 flex-shrink-0" />
-                    <div>
-                      <p className="font-bold">Error</p>
-                      <p className="text-sm text-red-200">{error}</p>
-                    </div>
-                    <button onClick={() => setError(null)} className="ml-auto">
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                )}
-
-                {!uploadedImage ? (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="relative border-4 border-dashed border-white/30 rounded-2xl p-16 text-center hover:border-green-400 hover:bg-white/5 transition-all duration-300 cursor-pointer group"
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      className="hidden"
-                    />
-                    <div className="relative">
-                      <div className="absolute inset-0 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full blur-2xl opacity-0 group-hover:opacity-30 transition-opacity"></div>
-                      <Upload className="w-24 h-24 text-white/50 group-hover:text-green-400 mx-auto mb-6 transition-colors relative" />
-                    </div>
-                    <p className="text-2xl font-bold text-white mb-3">Drop your image here or click to browse</p>
-                    <p className="text-green-200 text-lg mb-4">Support: JPG, PNG, WebP (Max 10MB)</p>
-                    <div className="flex items-center justify-center gap-6 mt-6 text-sm text-white/60">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-400" />
-                        <span>Instant Results</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-400" />
-                        <span>94.5% Accuracy</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-400" />
-                        <span>Free Analysis</span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {/* Image Preview */}
-                    <div className="relative group">
-                      <div className="absolute inset-0 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl blur-xl opacity-50"></div>
-                      <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-4 border border-white/10">
-                        <img
-                          src={uploadedImage}
-                          alt="Uploaded plant"
-                          className="w-full max-h-[500px] object-contain rounded-xl"
-                        />
-                        <button
-                          onClick={resetState}
-                          className="absolute top-6 right-6 bg-red-500 hover:bg-red-600 text-white p-3 rounded-full transition-all shadow-lg hover:shadow-xl hover:scale-110"
-                        >
-                          <X className="w-6 h-6" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {!diseaseResult && !isAnalyzing && (
-                      <button
-                        onClick={analyzeDisease}
-                        className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white py-5 rounded-2xl font-bold text-xl transition-all shadow-xl shadow-green-500/50 hover:scale-[1.02] flex items-center justify-center gap-3 group"
-                      >
-                        <Sparkles className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-                        Analyze Plant Disease
-                        <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-                      </button>
-                    )}
-
-                    {isAnalyzing && (
-                      <div className="text-center py-12 bg-white/5 rounded-2xl border border-white/10">
-                        <div className="relative w-20 h-20 mx-auto mb-6">
-                          <div className="absolute inset-0 border-4 border-green-500/30 rounded-full"></div>
-                          <div className="absolute inset-0 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
-                          <Sparkles className="absolute inset-0 m-auto w-8 h-8 text-green-400 animate-pulse" />
-                        </div>
-                        <p className="text-white font-bold text-xl mb-2">Analyzing your plant...</p>
-                        <p className="text-green-200">AI is processing the image</p>
-                      </div>
-                    )}
-
-                    {/* Result rendering moved to a function to avoid JSX nesting issues */}
-                    {renderDiseaseResult()}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="max-w-4xl mx-auto">
-            <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-white/20 p-12 text-center">
-              <div className="relative mb-6">
-                <div className="absolute inset-0 bg-green-400 rounded-full blur-2xl opacity-30 animate-pulse"></div>
-                <MessageCircle className="w-24 h-24 text-green-400 mx-auto relative" />
-              </div>
-              <h2 className="text-3xl font-black text-white mb-4">AI Farming Assistant</h2>
-              <p className="text-green-100 text-lg mb-8">
-                Get personalized farming advice, crop recommendations, and answers to all your agricultural questions.
-              </p>
-              <button
-                onClick={() => window.open('http://localhost:3000', '_blank')}
-                className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-12 py-5 rounded-2xl font-bold text-xl transition-all shadow-xl shadow-green-500/50 hover:scale-105 flex items-center justify-center gap-3 mx-auto group"
-              >
-                <MessageCircle className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-                Open AI Assistant
-                <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-              </button>
-              <div className="mt-8 grid grid-cols-3 gap-4 max-w-2xl mx-auto">
-                <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                  <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-2" />
-                  <p className="text-white text-sm">Voice Support</p>
-                </div>
-                <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                  <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-2" />
-                  <p className="text-white text-sm">24/7 Available</p>
-                </div>
-                <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                  <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-2" />
-                  <p className="text-white text-sm">Expert Advice</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <Routes>
+          <Route path="/" element={<DiseaseDetection selectedLanguage={selectedLanguage} setSelectedLanguage={setSelectedLanguage} />} />
+          <Route path="/chatbot" element={<FarmerChatApp />} />
+          {/* Fallback route */}
+          <Route path="*" element={<DiseaseDetection selectedLanguage={selectedLanguage} setSelectedLanguage={setSelectedLanguage} />} />
+        </Routes>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 from flask import Flask, request, jsonify
-from services import WeatherService, AdvisoryService, SMSService, SeasonalService, MarketService
+from services import WeatherService, AdvisoryService, SMSService, SeasonalService, MarketService, CropRecommendationService
 from config import Config
 from flask_cors import CORS
+from datetime import datetime
 
 app = Flask(__name__)
 CORS(app)
@@ -13,6 +14,8 @@ advisory_service = AdvisoryService()
 sms_service = SMSService()
 seasonal_service = SeasonalService()
 market_service = MarketService()
+crop_recommendation_service = CropRecommendationService()
+
 
 
 @app.route("/api/health", methods=["GET"])
@@ -129,6 +132,66 @@ def seasonal_advisory():
     return jsonify(response)
 
 
+@app.route("/api/crop-recommendations", methods=["GET", "POST"])
+def crop_recommendations():
+    payload = request.get_json(silent=True) or {}
+
+    def normalize_value(key, default=""):
+        value = request.args.get(key)
+        if value is None:
+            value = payload.get(key, default)
+        if value is None:
+            return ""
+        return str(value).strip()
+
+    month_str = normalize_value("month", "")
+    soil_type = normalize_value("soil_type", "loamy").lower()
+    ph_str = normalize_value("ph", "6.5")
+    water_source = normalize_value("water_source", "canal").lower()
+    budget = normalize_value("budget", "medium").lower()
+    additional_info = normalize_value("additional_info", "")
+    language = normalize_value("lang", "en").lower()
+
+    try:
+        month = int(month_str) if month_str else datetime.now().month
+        if not 1 <= month <= 12:
+            return jsonify({"success": False, "error": "Month must be between 1 and 12."}), 400
+    except ValueError:
+        return jsonify({"success": False, "error": "Month must be a valid number."}), 400
+
+    try:
+        ph = float(ph_str) if ph_str else 6.5
+        if not 0.0 <= ph <= 14.0:
+            return jsonify({"success": False, "error": "pH must be between 0.0 and 14.0."}), 400
+    except ValueError:
+        return jsonify({"success": False, "error": "pH must be a valid decimal number."}), 400
+
+    supported_languages = ['en', 'hi', 'kn', 'te', 'ta', 'ml', 'mr', 'bn', 'gu']
+    if language not in supported_languages:
+        language = "en"
+
+    if soil_type not in ["clay", "sandy", "loamy", "silty"]:
+        soil_type = "loamy"
+
+    if water_source not in ["borewell", "canal", "rainfed", "drip"]:
+        water_source = "canal"
+
+    if budget not in ["low", "medium", "high"]:
+        budget = "medium"
+
+    recommendations = crop_recommendation_service.get_recommendations(
+        month=month,
+        soil_type=soil_type,
+        ph=ph,
+        water_source=water_source,
+        budget=budget,
+        lang=language,
+        additional_info=additional_info,
+    )
+
+    return jsonify(recommendations)
+
+
 @app.route("/price-advisory", methods=["GET"])
 def price_advisory():
     crops_str = request.args.get("crops", "").strip()
@@ -166,6 +229,7 @@ def price_advisory():
 
 
 @app.route("/send-sms", methods=["POST"])
+@app.route("/api/sms/send", methods=["POST"])
 def send_sms():
     data = request.get_json() or {}
     
@@ -181,7 +245,7 @@ def send_sms():
     if not message:
         return jsonify({
             "success": False,
-            "error": "Missing required field: message"
+            "error": "Missing required field: message or location"
         }), 400
     
     result = sms_service.send_sms(phone, message)
@@ -247,6 +311,7 @@ def not_found(error):
             "GET /weather-advisory?location=<city_or_pincode>&lang=<en|hi>",
             "GET /seasonal-advisory?month=<1-12>&lang=<en|hi>",
             "GET /price-advisory?crops=<comma_separated>&lang=<en|hi>",
+            "GET /api/crop-recommendations?month=<1-12>&soil_type=<clay|sandy|loamy|silty>&ph=<0.0-14.0>&water_source=<borewell|canal|rainfed|drip>&lang=<en|hi|...>",
             "POST /send-sms (body: {phone, message})"
         ]
     }), 404
@@ -262,11 +327,11 @@ def internal_error(error):
 
 if __name__ == "__main__":
     print("\n" + "="*60)
-    print("🌾 Agriculture Expert Recommendation System v2.0")
+    print("Agriculture Expert Recommendation System v2.0")
     print("="*60)
     print(f"Server running on: http://localhost:{Config.PORT}")
     print(f"Debug mode: {'ON' if Config.DEBUG else 'OFF'}")
-    print(f"OpenWeather API: {'Configured ✓' if Config.OPENWEATHER_API_KEY else 'NOT CONFIGURED ✗'}")
+    print(f"OpenWeather API: {'Configured [OK]' if Config.OPENWEATHER_API_KEY else 'NOT CONFIGURED [X]'}")
     print("-"*60)
     print("Available Endpoints:")
     print("  GET  /weather-advisory   - Weather-based irrigation advice")
@@ -276,7 +341,7 @@ if __name__ == "__main__":
     print("="*60 + "\n")
     
     if not Config.OPENWEATHER_API_KEY:
-        print("⚠️  WARNING: OpenWeather API key not set!")
+        print("WARNING: OpenWeather API key not set!")
         print("   Set OPENWEATHER_API_KEY in your .env file\n")
     
     app.run(

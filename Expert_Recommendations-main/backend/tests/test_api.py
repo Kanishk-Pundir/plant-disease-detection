@@ -98,6 +98,28 @@ class TestAdvisoryService:
         assert result["advisory_type"] == "normal"
 
 
+class TestCropRecommendationsEndpoint:
+    """Tests for crop recommendation endpoint."""
+
+    def test_crop_recommendations_post(self, client):
+        """Posting soil details returns localized recommendations."""
+        response = client.post(
+            "/api/crop-recommendations",
+            json={
+                "month": 6,
+                "soil_type": "loamy",
+                "ph": 6.5,
+                "water_source": "canal",
+                "lang": "hi",
+            },
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["success"] is True
+        assert len(data["recommendations"]) > 0
+        assert data["recommendations"][0]["name"]
+
+
 class TestSMSService:
     """Tests for SMS service."""
     
